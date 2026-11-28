@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">mDNS Hostname</string>
+    <string name="channel_name">Responder status</string>
+    <string name="notification_answering">Answering %1$s at %2$s</string>
+    <string name="notification_probing">Claiming %1$s…</string>
+    <string name="notification_waiting">Waiting for WiFi</string>
+
+    <string name="label_hostname">Hostname</string>
+    <string name="label_ipv4">IPv4</string>
+    <string name="label_ipv6">IPv6</string>
+    <string name="label_state">State</string>
+    <string name="label_enabled">Answer mDNS queries</string>
+    <string name="label_override">Name override (blank uses device_name)</string>
+    <string name="save">Save</string>
+
+    <string name="hostname_value">%1$s.local</string>
+    <string name="source_override">From the override below</string>
+    <string name="source_device_name">From the device_name setting</string>
+    <string name="source_model">From the device model (device_name is unset)</string>
+    <string name="source_default">Default name (no device_name or model)</string>
+    <string name="source_renamed">%1$s.local is taken on this network, so a suffix was added. %2$s</string>
+    <string name="none">None</string>
+    <string name="ipv6_off">Off (no routable IPv6 address)</string>
+
+    <string name="state_stopped">Stopped</string>
+    <string name="state_waiting">Waiting for WiFi</string>
+    <string name="state_probing">Checking the name is free…</string>
+    <string name="state_answering">Answering queries</string>
+    <string name="state_failed">Failed</string>
+    <string name="state_with_error">%1$s\n%2$s</string>
+</resources>
