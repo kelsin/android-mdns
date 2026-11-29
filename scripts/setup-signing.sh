@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the release keystore and stores it, its alias and its password as GitHub Actions secrets.
-# Run it once, on your Mac, after the GitHub repo exists:
+# Run it once, on your Mac, after the GitHub repo exists (it finds Homebrew's openjdk@17 itself):
 #
 #   scripts/setup-signing.sh [keystore path]     # default ~/Documents/android-mdns-release.jks
 #
@@ -11,8 +11,20 @@ repo="${REPO:-kelsin/android-mdns}"
 keystore="${1:-$HOME/Documents/android-mdns-release.jks}"
 alias="android-mdns"
 
-for tool in keytool gh openssl; do
-  command -v "$tool" >/dev/null || { echo "$tool not found (source scripts/env.sh for keytool)" >&2; exit 1; }
+# macOS ships a /usr/bin/keytool stub that only says "Unable to locate a Java Runtime", so use the JDK's own keytool,
+# finding Homebrew's openjdk@17 through env.sh when JAVA_HOME isn't set.
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/keytool" ]; then
+  # shellcheck source=scripts/env.sh
+  . "$(dirname "$0")/env.sh" >/dev/null
+fi
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/keytool" ]; then
+  echo "No JDK found: brew install openjdk@17, or set JAVA_HOME" >&2
+  exit 1
+fi
+keytool() { "$JAVA_HOME/bin/keytool" "$@"; }
+
+for tool in gh openssl; do
+  command -v "$tool" >/dev/null || { echo "$tool not found" >&2; exit 1; }
 done
 if [ -e "$keystore" ]; then
   echo "$keystore already exists; not overwriting it. Move it away first if you really want a new key." >&2
