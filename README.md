@@ -142,11 +142,10 @@ Release APKs are signed in CI with a key held in four Actions secrets: `ANDROID_
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. To create the key and the secrets once:
 
 ```bash
-source scripts/env.sh
 scripts/setup-signing.sh       # writes ~/Documents/android-mdns-release.jks
 ```
 
-The script makes a random password, generates the keystore outside the repo and pipes each value into `gh secret set`.
+The script finds Homebrew's `openjdk@17` itself (macOS's own `keytool` is only a stub), makes a random password, generates the keystore outside the repo and pipes each value into `gh secret set`.
 None of them appear on the command line or in the output. It then puts the password on the clipboard so you can save
 it in 1Password along with the keystore file and alias. Keep that keystore: Android won't install an update signed with
 a different key over an existing install.
