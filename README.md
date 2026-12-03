@@ -84,6 +84,45 @@ because it isn't clear that it can publish a bare host A record for a custom nam
   restriction. If an OEM blocks the start anyway, the app logs the error. Opening the app then starts the service.
 - The switch on the screen turns the responder off and stops the service. That choice is remembered across reboots.
 
+## Keeping wireless debugging on (optional)
+
+Android turns wireless debugging off whenever WiFi drops or the device roams to another access point. That includes
+moving between mesh nodes, or between the 2.4 and 5 GHz bands of one node. With *Keep wireless debugging on* switched
+on, the app turns it back on, but only on the WiFi networks in its allowlist. Your Mac's `adb` then finds the device
+over mDNS and reconnects, even though the port changes each time.
+
+It needs four things the app can't grant itself. Run these once per device, over USB:
+
+```bash
+adb shell pm grant io.github.kelsin.mdns android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant io.github.kelsin.mdns android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant io.github.kelsin.mdns android.permission.ACCESS_BACKGROUND_LOCATION
+adb shell settings put global adb_allowed_connection_time 0
+```
+
+- `WRITE_SECURE_SETTINGS` lets the app switch wireless debugging on.
+- The two location permissions are there because Android only tells apps the WiFi network's name if they hold location.
+  The background one is needed because the service also runs when the app isn't open. Location itself must stay
+  switched on (Settings → Location). The app reads only the network name; it never asks for a position.
+- The last line stops Android forgetting a paired computer after 7 days without a connection ("Disable adb
+  authorization timeout" in Developer options).
+
+Then, on the device:
+
+1. Switch *Keep wireless debugging on* on. The allowlist starts with the network you're on, and you can add others,
+   one per line, or with *Add current network*. The status line lists anything still missing.
+2. In Developer options → Wireless debugging, pair with your Mac: *Pair device with pairing code*, then on the Mac
+   `adb pair <ip>:<port>` with the code.
+
+Android itself decides which access points to trust. The first time the device joins one of your access points it
+hasn't seen, Android asks "Allow wireless debugging on this network?". Tick *Always allow on this network* and tap
+*Allow*, and it won't ask again for that access point. On networks outside the allowlist the app does nothing, so
+Android never asks there.
+
+If you tap *Cancel*, or switch wireless debugging off in Settings, it stays off until the next time WiFi connects or
+the device roams. To stop the app turning it back on, switch *Keep wireless debugging on* off. The feature runs inside
+the responder's service, so the main switch must be on too.
+
 ## Limits
 
 - **Not yet tested on a device.** Two questions are still open: whether the Retroid Pocket Nova reliably receives

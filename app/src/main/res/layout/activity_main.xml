@@ -87,5 +87,55 @@
                 android:layout_height="wrap_content"
                 android:text="@string/save" />
         </LinearLayout>
+
+        <Switch
+            android:id="@+id/adb_keep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:minHeight="48dp"
+            android:text="@string/adb_keep" />
+
+        <TextView
+            android:id="@+id/adb_status"
+            style="@style/Value"
+            android:textAppearance="@android:style/TextAppearance.DeviceDefault.Small" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/adb_networks"
+            android:text="@string/adb_networks" />
+
+        <EditText
+            android:id="@+id/adb_networks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints=""
+            android:gravity="top"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minHeight="48dp"
+            android:minLines="2" />
+
+        <LinearLayout
+            style="?android:attr/buttonBarStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/adb_add_current"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/adb_add_current" />
+
+            <Button
+                android:id="@+id/adb_save"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/save" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

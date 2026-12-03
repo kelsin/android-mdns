@@ -11,6 +11,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Optional "keep wireless debugging on": the settings write is granted over adb (pm grant), and the location
+         permissions let Android tell the app the WiFi network's name, which it checks against the allowlist. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
     <!-- allowBackup="false" covers Android 11; dataExtractionRules covers 12+, so no fullBackupContent is needed. -->
     <application
         android:allowBackup="false"
