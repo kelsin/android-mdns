@@ -29,4 +29,17 @@
     <string name="state_answering">Answering queries</string>
     <string name="state_failed">Failed</string>
     <string name="state_with_error">%1$s\n%2$s</string>
+
+    <string name="adb_keep">Keep wireless debugging on</string>
+    <string name="adb_networks">Allowed WiFi networks (one per line)</string>
+    <string name="adb_add_current">Add current network</string>
+    <string name="adb_needs">Needs: %1$s</string>
+    <string name="adb_location_off">Turn Location on: Android hides the network name without it</string>
+    <string name="adb_on">Wireless debugging is on</string>
+    <string name="adb_off">Wireless debugging is off</string>
+    <string name="adb_not_allowed">Not switched on: %1$s isn\'t in the list below</string>
+    <string name="adb_ssid_hidden">Not switched on: Android hid the network name (location permission or Location off)</string>
+    <string name="adb_no_wifi">Not on WiFi</string>
+    <string name="adb_service_off">The responder must be switched on for this to work</string>
+    <string name="adb_ssid_unknown">Couldn\'t read the network name: allow location, and turn Location on</string>
 </resources>

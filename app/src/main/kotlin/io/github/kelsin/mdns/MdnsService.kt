@@ -10,10 +10,12 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
 import android.net.ConnectivityManager
+import android.net.ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
@@ -21,6 +23,8 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
+import io.github.kelsin.mdns.adbwifi.Ssid
+import io.github.kelsin.mdns.adbwifi.WirelessDebugKeeper
 import io.github.kelsin.mdns.responder.MdnsResponder
 import java.io.IOException
 import java.net.Inet4Address
@@ -52,19 +56,46 @@ class MdnsService : Service() {
     private var responderInterface: String? = null
     private var responderBaseLabel: String? = null
 
-    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
-            wifi = network
-            linkProperties = properties
-            refresh()
+    private lateinit var wifiManager: WifiManager
+    private lateinit var wirelessDebugKeeper: WirelessDebugKeeper
+
+    // On Android 12+ the callback only sees the network name and access point when asked for location info (and the
+    // app holds location); on Android 11 they come from WifiManager instead.
+    private val networkCallback: ConnectivityManager.NetworkCallback =
+        if (Build.VERSION.SDK_INT >= 31) {
+            object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) =
+                    onWifiDetails(capabilities.transportInfo as? WifiInfo)
+                override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = onWifiLink(network, properties)
+                override fun onLost(network: Network) = onWifiLost(network)
+            }
+        } else {
+            object : ConnectivityManager.NetworkCallback() {
+                @Suppress("DEPRECATION")
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) =
+                    onWifiDetails(wifiManager.connectionInfo)
+                override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = onWifiLink(network, properties)
+                override fun onLost(network: Network) = onWifiLost(network)
+            }
         }
 
-        override fun onLost(network: Network) {
-            if (network != wifi) return
-            wifi = null
-            linkProperties = null
-            refresh()
-        }
+    private fun onWifiDetails(info: WifiInfo?) {
+        // 02:00:00:00:00:00 is what Android reports when it hides the access point.
+        wirelessDebugKeeper.onWifi(Ssid.normalize(info?.ssid), info?.bssid?.takeUnless { it == HIDDEN_BSSID })
+    }
+
+    private fun onWifiLink(network: Network, properties: LinkProperties) {
+        wifi = network
+        linkProperties = properties
+        refresh()
+    }
+
+    private fun onWifiLost(network: Network) {
+        if (network != wifi) return
+        wifi = null
+        linkProperties = null
+        wirelessDebugKeeper.onWifiLost()
+        refresh()
     }
 
     private val nameObserver by lazy {
@@ -82,7 +113,9 @@ class MdnsService : Service() {
         thread = HandlerThread("mdns-control").apply { start() }
         handler = Handler(thread.looper)
         connectivity = getSystemService(ConnectivityManager::class.java)
-        multicastLock = getSystemService(WifiManager::class.java).createMulticastLock(TAG).apply { setReferenceCounted(false) }
+        wifiManager = getSystemService(WifiManager::class.java)
+        multicastLock = wifiManager.createMulticastLock(TAG).apply { setReferenceCounted(false) }
+        wirelessDebugKeeper = WirelessDebugKeeper(this, handler)
         AppState.update { it.copy(phase = Status.Phase.WAITING_FOR_WIFI, error = null) }
         val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -95,7 +128,12 @@ class MdnsService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Every startForegroundService() call must be followed by startForeground().
         if (!goForeground()) return START_NOT_STICKY
-        if (intent?.action == ACTION_REFRESH && ::handler.isInitialized) handler.post { refresh() }
+        if (intent?.action == ACTION_REFRESH && ::handler.isInitialized) {
+            handler.post {
+                refresh()
+                wirelessDebugKeeper.refresh()
+            }
+        }
         return START_STICKY
     }
 
@@ -103,7 +141,10 @@ class MdnsService : Service() {
         if (::handler.isInitialized) {
             connectivity.unregisterNetworkCallback(networkCallback)
             contentResolver.unregisterContentObserver(nameObserver)
-            handler.post { stopResponder() }
+            handler.post {
+                wirelessDebugKeeper.stop()
+                stopResponder()
+            }
             thread.quitSafely()
         }
         AppState.update { Status() }
@@ -123,7 +164,7 @@ class MdnsService : Service() {
 
         if (interfaceName == null || (ipv4.isEmpty() && ipv6.isEmpty())) {
             stopResponder()
-            AppState.update { Status(phase = Status.Phase.WAITING_FOR_WIFI) }
+            AppState.update { it.copy(phase = Status.Phase.WAITING_FOR_WIFI, label = null, ipv4 = emptyList(), ipv6 = emptyList(), error = null) }
             updateNotification()
             return
         }
@@ -237,6 +278,7 @@ class MdnsService : Service() {
         private const val CHANNEL_ID = "status"
         private const val NOTIFICATION_ID = 1
         const val ACTION_REFRESH = "io.github.kelsin.mdns.REFRESH"
+        private const val HIDDEN_BSSID = "02:00:00:00:00:00"
 
         /** Only works while the app may start foreground services: from the UI, boot or an app update. */
         fun start(context: Context, refresh: Boolean = false) {
