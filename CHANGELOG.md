@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/kelsin/android-mdns/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+
+### :video_game: Features
+
+* keep wireless debugging on for allowed WiFi networks ([#3](https://github.com/kelsin/android-mdns/issues/3)) ([8c33f90](https://github.com/kelsin/android-mdns/commit/8c33f90b69319de4ff88925508b52db38aa1d3eb))
+
 ## 0.1.0 (2026-11-29)
 
 
